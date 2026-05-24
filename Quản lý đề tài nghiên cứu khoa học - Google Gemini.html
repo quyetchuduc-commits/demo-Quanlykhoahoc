@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Quản lý Khoa học & Giáo trình - V13.2.0</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        body { background-color: #f8f9fa; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .login-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); }
+        .login-card { background: white; border: none; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); width: 100%; max-width: 420px; padding: 35px; }
+        .sidebar { background-color: #212529; color: white; min-height: 100vh; display: flex; flex-direction: column; }
+        .sidebar-content { flex: 1; }
+        .sidebar .nav-link { color: rgba(255,255,255,0.75); margin-bottom: 5px; border-radius: 5px; font-size: 0.95rem; }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active { color: white; background-color: #0d6efd; }
+        .sidebar .menu-header { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.4); font-weight: bold; margin-top: 15px; margin-bottom: 5px; padding-left: 10px; }
+        .card-stat { border: none; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .main-content { padding: 30px; }
+        .type-badge { font-size: 0.85rem; padding: 4px 10px; border-radius: 6px; font-weight: 500; }
+        .badge-detai { background-color: #e2f0fe; color: #0a58ca; border: 1px solid #b6d4fe; }
+        .badge-sangkien { background-color: #fff3cd; color: #664d03; border: 1px solid #ffecb5; }
+        .badge-baobao { background-color: #e0fbf1; color: #0f5132; border: 1px solid #a3cfbb; }
+        .locked-row { background-color: #f1f3f5 !important; opacity: 0.85; }
+        .file-item { transition: all 0.2s ease; background-color: #fff; border: 1px solid #dee2e6; border-radius: 6px; }
+        .file-item:hover { border-color: #0d6efd; background-color: #f8f9fa; }
+        .upload-zone { border: 2px dashed #dee2e6; background-color: #f8f9fa; border-radius: 8px; padding: 25px; text-align: center; cursor: pointer; transition: all 0.2s ease; }
+        .upload-zone:hover { border-color: #0d6efd; background-color: #e9ecef; }
+        .system-logo { max-width: 130px; max-height: 75px; width: auto; height: auto; border-radius: 8px; object-fit: contain; background: transparent; }
+        .login-logo { max-width: 140px; max-height: 90px; width: auto; height: auto; border-radius: 10px; object-fit: contain; margin-bottom: 15px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .sidebar-footer { font-size: 0.75rem; color: rgba(255,255,255,0.45); padding: 10px 5px; text-align: center; border-top: 1px solid rgba(255,255,255,0.1); margin-top: auto; }
+        .preview-logo-box { width: 100px; height: 60px; border: 1px solid #dee2e6; border-radius: 6px; display: flex; align-items: center; justify-content: center; background-color: #f8f9fa; overflow: hidden; }
+        .preview-logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .tool-zone-btn { width: 110px; }
+        .tools-nav-tabs .nav-link { color: #495057; font-weight: 600; border: 1px solid transparent; border-radius: 6px; margin-right: 5px; }
+        .tools-nav-tabs .nav-link.active { color: #0d6efd; background-color: #fff; border-color: #dee2e6 #dee2e6 #fff; box-shadow: 0 -2px 5px rgba(0,0,0,0.03); }
+    </style>
+</head>
+<body>
+
+<div id="login-screen" class="login-container">
+    <div class="login-card">
+        <div class="text-center mb-4">
+            <img id="login-logo-img" src="" alt="Logo Hệ thống" class="login-logo">
+            <h4 class="fw-bold text-dark">HỆ THỐNG ĐIỀU KHIỂN</h4>
+            <p class="text-muted small">Vui lòng đăng nhập hệ thống</p>
+        </div>
+        <div id="login-alert" class="alert alert-danger d-none" role="alert">
+            <i class="fa-solid fa-circle-exclamation me-2"></i> Sai tài khoản hoặc mật khẩu!
+        </div>
+        <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="mb-3">
+                <label class="form-label fw-semibold small">Tên đăng nhập</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-user"></i></span>
+                    <input type="text" id="username" class="form-control" placeholder="Tên đăng nhập..." required autocomplete="off">
+                </div>
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-semibold small">Mật khẩu</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-key"></i></span>
+                    <input type="password" id="password" class="form-control" placeholder="Mật khẩu..." required>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 fw-bold py-2 shadow"><i class="fa-solid fa-right-to-bracket me-2"></i>ĐĂNG NHẬP</button>
+        </form>
+    </div>
+</div>
+
+<div id="main-application" class="container-fluid d-none">
+    <div class="row">
+        <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse p-3">
+            <div class="sidebar-content">
+                <div class="text-center my-2">
+                    <img id="sidebar-logo-img" src="" alt="Logo QLKH" class="system-logo mb-2 shadow-sm">
+                    <h5 class="fw-bold text-uppercase text-white" style="font-size: 1.05rem; letter-spacing: 0.5px;">Hệ Thống QLKH</h5>
+                    <span id="user-role-badge" class="badge bg-success mb-2">Vai trò</span>
+                </div>
+                <div class="bg-dark p-2 rounded text-center mb-3 border border-secondary" style="font-size: 0.85rem;">
+                    <i class="fa-solid fa-circle-user text-success me-1"></i> Xin chào: <span id="user-display-name" class="fw-bold text-info">...</span>
+                    <button class="btn btn-link btn-xs text-warning d-block w-100 mt-1 text-decoration-none p-0" onclick="openChangePasswordModal(false)"><i class="fa-solid fa-key me-1"></i>Đổi mật khẩu</button>
+                </div>
+                <hr class="my-2">
+                
+                <div class="menu-header">Đề tài, Sáng kiến & Ấn phẩm</div>
+                <ul class="nav flex-column">
+                    <li class="nav-item"><a class="nav-link active" href="#" id="link-dashboard-dt" onclick="switchTab('dashboard-dt')"><i class="fa-solid fa-chart-pie me-2"></i>Thống kê tổng hợp</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" id="link-danh-sach-dt" onclick="switchTab('danh-sach-dt')"><i class="fa-solid fa-list-check me-2"></i>Quản lý đề tài, sáng kiến</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" id="link-danh-sach-bb" onclick="switchTab('danh-sach-bb')"><i class="fa-solid fa-newspaper me-2"></i>Quản lý bài báo, ấn phẩm</a></li>
+                </ul>
+
+                <div class="menu-header">Giáo trình & Tài liệu</div>
+                <ul class="nav flex-column">
+                    <li class="nav-item"><a class="nav-link" href="#" id="link-dashboard-gt" onclick="switchTab('dashboard-gt')"><i class="fa-solid fa-chart-line me-2"></i>Thống kê giáo trình</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#" id="link-danh-sach-gt" onclick="switchTab('danh-sach-gt')"><i class="fa-solid fa-book-open me-2"></i>Danh sách giáo trình</a></li>
+                </ul>
+
+                <div class="admin-management-only">
+                    <div class="menu-header text-warning">Hệ thống & Bảo mật</div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item"><a class="nav-link text-warning" href="#" id="link-quan-ly-user" onclick="switchTab('quan-ly-user')"><i class="fa-solid fa-users-gear me-2"></i>Quản lý người dùng</a></li>
+                        <li class="nav-item"><a class="nav-link text-warning" href="#" id="link-phan-quyen-han" onclick="switchTab('phan-quyen-han')"><i class="fa-solid fa-user-shield me-2"></i>Phân quyền quản lý</a></li>
+                    </ul>
+                    
+                    <div class="menu-header text-info">Công cụ hệ thống</div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item"><a class="nav-link text-info" href="#" id="link-backup-restore" onclick="switchTab('backup-restore')"><i class="fa-solid fa-gears me-2"></i>Công cụ hệ thống</a></li>
+                    </ul>
+                </div>
+
+                <hr class="mt-4">
+                <button class="btn btn-outline-danger w-100 btn-sm mt-2 mb-3" onclick="handleLogout()"><i class="fa-solid fa-power-off me-2"></i>Đăng xuất</button>
+            </div>
+            <div id="sidebar-copyright-text" class="sidebar-footer"></div>
+        </nav>
+
+        <main class="col-md-9 ms-sm-auto col-lg-10 main-content">
+            
+            <div id="tab-dashboard-dt">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2 fw-bold text-dark">Thống kê Đề tài, Sáng kiến & Bài báo Khoa học</h1>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-md-4">
+                        <div class="card card-stat bg-white p-3 border-start border-primary border-4">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="p-2 bg-primary-subtle text-primary rounded-3 me-2"><i class="fa-solid fa-book fa-lg"></i></div>
+                                <div><h6 class="fw-bold mb-0 text-primary">DANH MỤC ĐỀ TÀI</h6><small class="text-muted">Nghiên cứu khoa học</small></div>
+                            </div>
+                            <div class="row text-center bg-light rounded p-2 g-0">
+                                <div class="col-6 border-end"><span class="text-muted small d-block">Số lượng</span><h4 class="fw-bold text-dark mb-0" id="stat-count-detai">0</h4></div>
+                                <div class="col-6 admin-finance-zone"><span class="text-muted small d-block">Tổng kinh phí</span><h5 class="fw-bold text-success mb-0" style="font-size:0.95rem; margin-top:4px;" id="stat-money-detai">0 đ</h5></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="card card-stat bg-white p-3 border-start border-warning border-4">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="p-2 bg-warning-subtle text-warning rounded-3 me-2"><i class="fa-solid fa-lightbulb fa-lg"></i></div>
+                                <div><h6 class="fw-bold mb-0 text-warning">DANH MỤC SÁNG KIẾN</h6><small class="text-muted">Cải tiến kỹ thuật</small></div>
+                            </div>
+                            <div class="row text-center bg-light rounded p-2 g-0">
+                                <div class="col-6 border-end"><span class="text-muted small d-block">Số lượng</span><h4 class="fw-bold text-dark mb-0" id="stat-count-sangkien">0</h4></div>
+                                <div class="col-6 admin-finance-zone"><span class="text-muted small d-block">Tổng kinh phí</span><h5 class="fw-bold text-success mb-0" style="font-size:0.95rem; margin-top:4px;" id="stat-money-sangkien">0 đ</h5></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="card card-stat bg-white p-3 border-start border-success border-4">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="p-2 bg-success-subtle text-success rounded-3 me-2"><i class="fa-solid fa-newspaper fa-lg"></i></div>
+                                <div><h6 class="fw-bold mb-0 text-success">BÀI BÁO & ẤN PHẨM</h6><small class="text-muted">Công bố khoa học mới</small></div>
+                            </div>
+                            <div class="row text-center bg-light rounded p-2 g-0">
+                                <div class="col-12"><span class="text-muted small d-block">Tổng số bài đăng công bố</span><h4 class="fw-bold text-dark mb-0" id="stat-count-baobao">0</h4></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card card-stat p-4 bg-white">
+                    <div class="d-flex align-items-center mb-3"><i class="fa-solid fa-calendar-days text-info fa-xl me-2"></i><h5 class="fw-bold mb-0 text-dark">Thống kê tổng hợp dữ liệu khoa học theo năm</h5></div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle mb-0 text-center">
+                            <thead class="table-dark" id="dtYearlyTableHeader"></thead>
+                            <tbody id="dtYearlyTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-danh-sach-dt" class="d-none">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <div>
+                        <h1 class="h2 fw-bold text-dark mb-1">Quản lý Đề tài, Sáng kiến</h1>
+                        <small class="text-muted"><i class="fa-solid fa-folder text-primary me-1"></i>Danh sách các đề tài nghiên cứu và sáng kiến cải tiến của cán bộ giảng viên</small>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap read-only-hide">
+                        <button class="btn btn-outline-success btn-sm" onclick="exportExcel('DT')"><i class="fa-solid fa-file-excel me-1"></i>Export Excel</button>
+                        <button class="btn btn-primary btn-sm" onclick="openAddModal('DT')"><i class="fa-solid fa-plus me-1"></i>Thêm Mới Đề Tài / SK</button>
+                    </div>
+                </div>
+                <div class="card card-stat p-3 mb-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <input type="text" id="searchDTInput" class="form-control border-start-0 ps-1" onkeyup="renderTableDT()" placeholder="Tìm kiếm nhanh theo tên đề tài, mã số, chủ nhiệm, năm thực hiện...">
+                    </div>
+                </div>
+                <div class="card card-stat p-0 bg-white table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr id="dtHeaderRow"></tr>
+                        </thead>
+                        <tbody id="dtTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-danh-sach-bb" class="d-none">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <div>
+                        <h1 class="h2 fw-bold text-dark mb-1">Quản lý Bài báo, Ấn phẩm Khoa học</h1>
+                        <small class="text-muted"><i class="fa-solid fa-newspaper text-success me-1"></i>Danh sách bài báo quốc tế, tạp chí trong nước và công bố khoa học</small>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap read-only-hide">
+                        <button class="btn btn-outline-success btn-sm" onclick="exportExcel('BB')"><i class="fa-solid fa-file-excel me-1"></i>Export Excel</button>
+                        <button class="btn btn-success btn-sm" onclick="openAddModal('BB')"><i class="fa-solid fa-plus me-1"></i>Thêm Mới Bài Báo</button>
+                    </div>
+                </div>
+                <div class="card card-stat p-3 mb-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <input type="text" id="searchBBInput" class="form-control border-start-0 ps-1" onkeyup="renderTableBB()" placeholder="Tìm kiếm theo tên bài báo, tác giả, tạp chí, mã định danh DOI/ISSN...">
+                    </div>
+                </div>
+                <div class="card card-stat p-0 bg-white table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr id="bbHeaderRow"></tr>
+                        </thead>
+                        <tbody id="bbTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-dashboard-gt" class="d-none">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2 fw-bold text-dark">Thống kê Giáo trình & Tài liệu</h1>
+                </div>
+                <div class="row g-4 mb-4">
+                    <div class="col-12 col-md-6">
+                        <div class="card card-stat bg-white p-4 border-start border-success border-4">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="p-3 bg-success-subtle text-success rounded-3 me-3"><i class="fa-solid fa-book-open fa-xl"></i></div>
+                                <div><h5 class="fw-bold mb-0 text-success">GIÁO TRÌNH / TÀI LIỆU</h5><small class="text-muted">Tổng số lượng ấn phẩm bài giảng</small></div>
+                            </div>
+                            <div class="row text-center bg-light rounded p-2 g-0">
+                                <div class="col-6 border-end"><span class="text-muted small d-block">Số lượng</span><h3 class="fw-bold text-dark mb-0" id="stat-money-giaotrinh-count">0</h3></div>
+                                <div class="col-6 admin-finance-zone"><span class="text-muted small d-block">Tổng kinh phí hỗ trợ</span><h4 class="fw-bold text-success mb-0" style="font-size:1.15rem; margin-top:6px;" id="stat-money-giaotrinh">0 đ</h4></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card card-stat p-4 bg-white">
+                    <div class="d-flex align-items-center mb-3"><i class="fa-solid fa-list-ol text-success fa-xl me-2"></i><h5 class="fw-bold mb-0 text-dark">Thống kê Giáo trình theo từng năm</h5></div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle mb-0 text-center">
+                            <thead class="table-dark" id="gtYearlyTableHeader"></thead>
+                            <tbody id="gtYearlyTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-danh-sach-gt" class="d-none">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <div>
+                        <h1 class="h2 fw-bold text-dark mb-1">Danh sách Giáo trình & Tài liệu</h1>
+                        <small class="text-muted"><i class="fa-solid fa-arrow-down-short-wide text-success me-1"></i>Tự động sắp xếp: Năm thực hiện (Mới nhất) → Tên giáo trình A-Z</small>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap read-only-hide">
+                        <button class="btn btn-outline-success btn-sm" onclick="exportExcel('GT')"><i class="fa-solid fa-file-excel me-1"></i>Export Excel</button>
+                        <button class="btn btn-primary btn-sm" onclick="openAddModal('GT')"><i class="fa-solid fa-plus me-1"></i>Thêm Mới</button>
+                    </div>
+                </div>
+                <div class="card card-stat p-3 mb-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <input type="text" id="searchGTInput" class="form-control border-start-0 ps-1" onkeyup="renderTableGT()" placeholder="Tìm kiếm giáo trình theo tên, mã số, tác giả hoặc năm...">
+                    </div>
+                </div>
+                <div class="card card-stat p-0 bg-white table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr id="gtHeaderRow"></tr>
+                        </thead>
+                        <tbody id="gtTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-quan-ly-user" class="d-none">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <div>
+                        <h1 class="h2 fw-bold text-dark mb-1"><i class="fa-solid fa-users-gear text-warning me-2"></i>Quản lý Thành viên & Cấp bậc phân quyền</h1>
+                        <small class="text-muted">Bảng danh sách hiển thị cấu trúc tổ chức: Họ tên → Chức vụ → Đơn vị cụ thể</small>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button class="btn btn-warning fw-semibold btn-sm text-dark" onclick="openUserModal()"><i class="fa-solid fa-user-plus me-1"></i>Tạo tài khoản</button>
+                    </div>
+                </div>
+                <div class="card card-stat p-0 bg-white table-responsive mt-3">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th class="ps-4">STT</th>
+                                <th>Họ và tên</th>
+                                <th>Chức vụ</th>
+                                <th>Đơn vị</th>
+                                <th>Tên đăng nhập</th>
+                                <th>Mật khẩu</th>
+                                <th>Cấp bậc quản lý</th>
+                                <th>Trạng thái</th>
+                                <th class="text-end pr-4 pe-4">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-phan-quyen-han" class="d-none">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <div>
+                        <h1 class="h2 fw-bold text-dark mb-1"><i class="fa-solid fa-user-shield text-warning me-2"></i>Phân quyền chi tiết mục Nội dung</h1>
+                    </div>
+                </div>
+                <div class="card card-stat p-4 bg-white mb-4 border-top border-warning border-4 shadow-sm">
+                    <div class="row align-items-center mb-3">
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold text-dark small">Chọn Cấp Bậc Nhân Sự Cần Cấu Hình:</label>
+                            <select id="selectRoleMatrix" class="form-select border-primary fw-semibold" onchange="loadPermissionMatrix()">
+                                <option value="USER">Cấp 3: Người dùng nghiệp vụ (USER)</option>
+                                <option value="MANAGER">Cấp 2: Quản lý đơn vị / Trưởng khoa (MANAGER)</option>
+                                <option value="ADMIN">Cấp 1: Quản trị viên hệ thống (ADMIN)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-7 text-end pt-4">
+                            <button class="btn btn-warning text-dark fw-bold" onclick="savePermissionMatrix()"><i class="fa-solid fa-floppy-disk me-1"></i> Lưu thiết lập ma trận quyền</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle text-center mb-0">
+                            <thead class="table-dark" id="matrixHeader">
+                                <tr>
+                                    <th class="text-start ps-3" style="width: 35%;">Phân hệ Nội dung</th>
+                                    <th>Chỉ xem dữ liệu</th>
+                                    <th>Thêm mới / Chỉnh sửa</th>
+                                    <th>Xóa bản ghi</th>
+                                    <th>Khóa / Nghiệm thu hồ sơ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="text-start fw-bold ps-3"><i class="fa-solid fa-book text-primary me-2"></i>Đề tài, Sáng kiến & Ấn phẩm báo chí</td>
+                                    <td><input type="checkbox" class="form-check-input" id="p_dt_view"></td>
+                                    <td><input type="checkbox" class="form-check-input" id="p_dt_edit"></td>
+                                    <td><input type="checkbox" class="form-check-input" id="p_dt_delete"></td>
+                                    <td><input type="checkbox" class="form-check-input" id="p_dt_lock"></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-start fw-bold ps-3"><i class="fa-solid fa-book-open text-success me-2"></i>Giáo trình & Tài liệu giảng dạy</td>
+                                    <td><input type="checkbox" class="form-check-input" id="p_gt_view"></td>
+                                    <td><input type="checkbox" class="form-check-input" id="p_gt_edit"></td>
+                                    <td><input type="checkbox" class="form-check-input" id="p_gt_delete"></td>
+                                    <td><input type="checkbox" class="form-check-input" id="p_gt_lock"></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-start fw-bold ps-3"><i class="fa-solid fa-sliders text-info me-2"></i>Cấu hình hệ thống & Giao diện</td>
+                                    <td><input type="checkbox" class="form-check-input" id="p_sys_view"></td>
+                                    <td><input type="checkbox" class="form-check-input" id="p_sys_edit"></td>
+                                    <td><input type="checkbox" class="form-check-input" id="p_sys_delete"></td>
+                                    <td><input type="checkbox" class="form-check-input" id="p_sys_lock"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-backup-restore" class="d-none">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2 fw-bold text-dark"><i class="fa-solid fa-gears text-info me-2"></i>Công cụ hệ thống</h1>
+                </div>
+                
+                <ul class="nav nav-tabs tools-nav-tabs mb-4" id="toolsSubTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="subtab-content-link" data-bs-toggle="tab" data-bs-target="#subtab-content" type="button" role="tab"><i class="fa-solid fa-palette me-2 text-primary"></i>Nội dung</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="subtab-backup-link" data-bs-toggle="tab" data-bs-target="#subtab-backup" type="button" role="tab"><i class="fa-solid fa-database me-2 text-success"></i>Backup & Restore</button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="toolsSubTabsContent">
+                    <div class="tab-pane fade show active" id="subtab-content" role="tabpanel">
+                        <div class="card card-stat bg-white p-4 border-top border-primary border-4 shadow-sm">
+                            <h5 class="fw-bold text-dark mb-1"><i class="fa-solid fa-palette text-primary me-2"></i>Tùy biến giao diện hình ảnh & bản quyền</h5>
+                            <div class="row g-3 align-items-end">
+                                <div class="col-md-5">
+                                    <label class="form-label fw-semibold small text-dark">Đính kèm ảnh Logo hệ thống mới</label>
+                                    <div class="upload-zone py-2 text-center" onclick="document.getElementById('config-sys-logo-file').click()">
+                                        <i class="fa-solid fa-file-image text-muted me-2"></i>
+                                        <span class="fw-bold text-secondary small" id="upload-logo-text">Nhấp để chọn tệp ảnh mới...</span>
+                                    </div>
+                                    <input type="file" id="config-sys-logo-file" accept="image/*" style="display: none;" onchange="handleLogoUpload(event)">
+                                </div>
+                                <div class="col-md-2 d-flex flex-column align-items-center">
+                                    <label class="form-label fw-semibold small text-muted mb-1">Xem trước logo</label>
+                                    <div class="preview-logo-box"><img id="config-sys-logo-preview" src="" alt="Preview"></div>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label fw-semibold small text-dark">Dòng chữ quyền tác giả (Footer Sidebar)</label>
+                                    <textarea id="config-sys-copyright" class="form-control" rows="2"></textarea>
+                                </div>
+                            </div>
+                            <div class="mt-4 text-start">
+                                <button class="btn btn-primary fw-bold px-4 shadow-sm" onclick="saveSystemInterfaceConfig()">
+                                    <i class="fa-solid fa-floppy-disk me-1"></i> Lưu thay đổi cấu hình giao diện
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="tab-pane fade" id="subtab-backup" role="tabpanel">
+                        <div class="card card-stat bg-light p-4 mb-4 border border-success border-dashed shadow-sm">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                                <div>
+                                    <h5 class="fw-bold text-success mb-1"><i class="fa-solid fa-cloud-arrow-down me-2"></i>Sao lưu & Phục hồi Toàn bộ Hệ thống</h5>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-success fw-bold px-3 py-2" onclick="backupFullSystem()">
+                                        <i class="fa-solid fa-server me-1"></i> Backup Toàn Hệ Thống
+                                    </button>
+                                    <button class="btn btn-outline-success bg-white fw-bold px-3 py-2" onclick="triggerRestoreInput('restore-file-full')">
+                                        <i class="fa-solid fa-window-restore me-1"></i> Restore Toàn Hệ Thống
+                                    </button>
+                                    <input type="file" id="restore-file-full" accept=".json" style="display:none;" onchange="restoreFullSystem(event)">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card card-stat bg-white p-4 border-top border-info border-4 shadow-sm">
+                            <div class="table-responsive">
+                                <table class="table table-bordered align-middle text-center mb-0">
+                                    <thead class="table-light text-dark">
+                                        <tr>
+                                            <th class="text-start ps-3" style="width: 40%;">Phân hệ mục nội dung ứng dụng</th>
+                                            <th style="width: 15%;">Số bản ghi hiện tại</th>
+                                            <th>Hành động Sao lưu (Backup)</th>
+                                            <th>Hành động Khôi phục (Restore)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="text-start fw-bold ps-3 text-dark"><i class="fa-solid fa-book text-primary me-2"></i>1. Khoa học Công nghệ (Đề tài, SK & Báo)</td>
+                                            <td><span id="row-count-dt" class="badge bg-primary px-3">0</span></td>
+                                            <td><button class="btn btn-sm btn-primary fw-semibold tool-zone-btn" onclick="backupSegment('DT')"><i class="fa-solid fa-file-arrow-down me-1"></i> Backup</button></td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-primary fw-semibold tool-zone-btn" onclick="triggerRestoreInput('restore-file-dt')"><i class="fa-solid fa-file-arrow-up me-1"></i> Restore</button>
+                                                <input type="file" id="restore-file-dt" accept=".json" style="display:none;" onchange="restoreSegment(event, 'DT')">
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-start fw-bold ps-3 text-dark"><i class="fa-solid fa-book-open text-success me-2"></i>2. Giáo trình & Tài liệu giảng dạy</td>
+                                            <td><span id="row-count-gt" class="badge bg-success px-3">0</span></td>
+                                            <td><button class="btn btn-sm btn-success fw-semibold tool-zone-btn" onclick="backupSegment('GT')"><i class="fa-solid fa-file-arrow-down me-1"></i> Backup</button></td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-success fw-semibold tool-zone-btn" onclick="triggerRestoreInput('restore-file-gt')"><i class="fa-solid fa-file-arrow-up me-1"></i> Restore</button>
+                                                <input type="file" id="restore-file-gt" accept=".json" style="display:none;" onchange="restoreSegment(event, 'GT')">
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<div class="modal fade" id="changePasswordModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg">
+            <div class="modal-header bg-danger text-white" id="pwdModalHeader">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-key me-2"></i>Thay đổi mật khẩu tài khoản</h5>
+            </div>
+            <div class="modal-body">
+                <div id="pwdFirstLoginNotice" class="alert alert-warning small d-none">
+                    <i class="fa-solid fa-triangle-exclamation me-1"></i> Đây là <strong>lần đăng nhập đầu tiên</strong>. Bạn <strong>bắt buộc phải đổi mật khẩu mới</strong>.
+                </div>
+                <form id="changePasswordForm" onsubmit="handleChangePassword(event)">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Mật khẩu mới</label>
+                        <input type="password" id="inputNewPassword" class="form-control" required minlength="4">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Xác nhận mật khẩu mới</label>
+                        <input type="password" id="inputConfirmPassword" class="form-control" required minlength="4">
+                    </div>
+                    <div id="pwdAlert" class="alert alert-danger small d-none"></div>
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <button type="button" id="btnCancelChangePwd" class="btn btn-secondary" data-bs-dismiss="modal">Hủy bỏ</button>
+                        <button type="submit" class="btn btn-danger fw-bold px-3">Cập nhật mật khẩu</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="userModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title fw-bold" id="userModalTitle">Thiết lập tài khoản thành viên</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="userForm">
+                    <input type="hidden" id="editUserUsername">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Họ và tên thành viên</label>
+                        <input type="text" id="inputUserDisplay" class="form-control" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3"><label class="form-label fw-semibold">Chức vụ</label><input type="text" id="inputUserPosition" class="form-control" required></div>
+                        <div class="col-md-6 mb-3"><label class="form-label fw-semibold">Đơn vị / Phòng ban</label><input type="text" id="inputUserDepartment" class="form-control" required></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Tên đăng nhập</label>
+                        <input type="text" id="inputUserLogin" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Mật khẩu truy cập</label>
+                        <input type="text" id="inputUserPass" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Phân cấp bậc nhân sự</label>
+                        <select id="inputUserRole" class="form-select fw-semibold">
+                            <option value="USER">Cấp 3: Người dùng nghiệp vụ (USER)</option>
+                            <option value="MANAGER">Cấp 2: Quản lý đơn vị / Trưởng khoa (MANAGER)</option>
+                            <option value="ADMIN">Cấp 1: Quản trị viên cao cấp (ADMIN)</option>
+                        </select>
+                    </div>
+                    <div class="mt-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="inputUserFirstLogin" checked>
+                        <label class="form-check-label fw-semibold text-muted small" for="inputUserFirstLogin">Yêu cầu đổi mật khẩu ở lần đăng nhập kế tiếp</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-warning fw-bold text-dark" onclick="saveUserData()">Xác nhận lưu tài khoản</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="modalTitle">Thông tin chi tiết</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <input type="hidden" id="editId">
+                    <input type="hidden" id="modalTargetModule">
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3" id="formTypeContainer">
+                            <label class="form-label fw-semibold text-primary">Phân loại danh mục (*)</label>
+                            <select id="inputType" class="form-select fw-bold border-primary">
+                                <option value="Đề tài">Đề tài nghiên cứu</option>
+                                <option value="Sáng kiến">Sáng kiến cải tiến</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold text-danger" id="labelFormCode">Mã số định danh (*)</label>
+                            <input type="text" id="inputCode" class="form-control" placeholder="Mã số hồ sơ..." required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" id="labelFormName">Tên hạng mục</label>
+                        <input type="text" id="inputName" class="form-control" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3"><label class="form-label fw-semibold" id="labelFormLead">Chủ nhiệm</label><input type="text" id="inputLead" class="form-control" required></div>
+                        <div class="col-md-6 mb-3"><label class="form-label fw-semibold" id="labelFormYear">Năm thực hiện / Xuất bản</label><input type="number" id="inputYear" class="form-control" value="2026" required></div>
+                    </div>
+                    <div class="mb-3"><label class="form-label fw-semibold" id="labelFormMembers">Thành viên tham gia</label><textarea id="inputMembers" class="form-control" rows="2"></textarea></div>
+                    
+                    <div class="mb-3 d-none" id="formJournalContainer">
+                        <label class="form-label fw-semibold text-success">Nơi đăng tải (Tên Tạp chí khoa học / Hội thảo / Nhà xuất bản)</label>
+                        <input type="text" id="inputJournal" class="form-control" placeholder="Ví dụ: Scopus, Springer, Tạp chí Y học...">
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3" id="formMoneyContainer"><label class="form-label fw-semibold">Kinh phí cấp (VNĐ)</label><input type="number" id="inputMoney" class="form-control"></div>
+                        <div class="col-md-6 mb-3" id="formStatusContainer">
+                            <label class="form-label fw-semibold">Trạng thái phê duyệt / Nghiệm thu</label>
+                            <select id="inputStatus" class="form-select">
+                                <option value="Mới đăng ký">Mới đăng ký</option>
+                                <option value="Đang thực hiện">Đang thực hiện / Chờ duyệt</option>
+                                <option value="Đã nghiệm thu">Đã nghiệm thu / Đã xuất bản</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button><button type="button" class="btn btn-success" onclick="saveData()">Lưu dữ liệu</button></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="detailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-md">
+        <div class="modal-content shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold text-dark"><i class="fa-solid fa-paperclip text-primary me-2"></i>Tệp đính kèm văn bản</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="p-2 mb-3 bg-primary-subtle text-primary rounded border"><small class="fw-bold d-block text-muted">Hạng mục:</small><span id="modalDetailsTopicName" class="fw-bold"></span></div>
+                <div class="mb-3 data-modifier-zone">
+                    <div class="upload-zone" onclick="document.getElementById('inputDynamicFiles').click()">
+                        <i class="fa-solid fa-cloud-arrow-up fa-2x text-muted mb-2"></i>
+                        <p class="mb-1 fw-semibold text-secondary" style="font-size: 0.9rem;">Chọn file tài liệu, minh chứng đính kèm...</p>
+                    </div>
+                    <input type="file" id="inputDynamicFiles" multiple style="display:none;" onchange="handleDynamicUpload(event)">
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-2"><h6 class="fw-bold text-secondary mb-0">Danh sách tệp tin:</h6><span class="badge bg-secondary" id="fileCountBadge">0 tệp</span></div>
+                <div id="dynamicFileListContainer" style="max-height: 250px; overflow-y: auto;"></div>
+            </div>
+            <div class="modal-footer bg-light"><button type="button" class="btn btn-primary px-4" data-bs-dismiss="modal">Đóng</button></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    let currentActiveId = null;
+    let currentActiveModule = "DT";
+    let temporaryLogoBase64 = null;
+
+    let systemInterfaceConfig = JSON.parse(localStorage.getItem('db_system_interface_config')) || {
+        logoUrl: "https://images.squarespace-cdn.com/content/v1/51cdafc4e4b09eb676a6ce6f/1545634674747-TCOA414Y7CT7VEX3O70L/human_logo_final_full_color.jpg",
+        copyright: "© 2026 Hệ thống QLKH<br>Bản quyền tác giả bảo lưu"
+    };
+
+    let systemUsers = JSON.parse(localStorage.getItem('db_users_system')) || [
+        { username: "admin", password: "admin123", role: "ADMIN", displayName: "Nguyễn Văn Toàn", position: "Quản trị viên", department: "Phòng CNTT", isFirstLogin: false },
+        { username: "manager", password: "manager123", role: "MANAGER", displayName: "Phạm Minh Trí", position: "Trưởng khoa", department: "Khoa Y học cổ truyền", isFirstLogin: false },
+        { username: "user", password: "user123", role: "USER", displayName: "Lê Thị Hồng", position: "Giảng viên", department: "Khoa CNTT", isFirstLogin: true }
+    ];
+
+    let rolePermissionMatrix = JSON.parse(localStorage.getItem('db_role_matrix_permission')) || {
+        USER: { dt: { view: true, edit: true, delete: false, lock: false }, gt: { view: true, edit: true, delete: false, lock: false }, sys: { view: false, edit: false, delete: false, lock: false } },
+        MANAGER: { dt: { view: true, edit: true, delete: false, lock: true }, gt: { view: true, edit: true, delete: false, lock: true }, sys: { view: false, edit: false, delete: false, lock: false } },
+        ADMIN: { dt: { view: true, edit: true, delete: true, lock: true }, gt: { view: true, edit: true, delete: true, lock: true }, sys: { view: true, edit: true, delete: true, lock: true } }
+    };
+
+    let deTaiList = JSON.parse(localStorage.getItem('db_detai_sangkien')) || [
+        { id: 1, code: "DT-2024-01", name: "Nghiên cứu ứng dụng Trí tuệ nhân tạo AI vào chẩn đoán hình ảnh Y tế", lead: "PGS. TS. Nguyễn Văn A", members: "Trần Văn C, Lê Thị D", year: 2024, money: 150000000, type: "Đề tài", status: "Đã nghiệm thu", isLocked: true, files: [] },
+        { id: 2, code: "SK-2025-01", name: "Sáng kiến cải tiến quy trình tiếp nhận bệnh nhân cấp cứu tại phòng khám", lead: "BSCKI. Trần Hoài Nam", members: "Nguyễn Minh Tuyết", year: 2025, money: 25000000, type: "Sáng kiến", status: "Đang thực hiện", isLocked: false, files: [] },
+        { id: 3, code: "DOI:10.1016/j.ai", name: "Deep Learning Models for Medical Image Segmentation: A Survey", lead: "PGS. TS. Nguyễn Văn A", members: "Lê Hoàng Long", year: 2025, money: 0, type: "Bài báo / Ấn phẩm", journal: "Elsevier - Journal of Biomedical Informatics", status: "Đã nghiệm thu", isLocked: false, files: [] }
+    ];
+
+    let giaotrinhList = JSON.parse(localStorage.getItem('db_giaotrinh_tailieu')) || [
+        { id: 1, code: "GT-2024-01", name: "Biên soạn Giáo trình Cấu trúc dữ liệu và Giải thuật chuyên sâu", lead: "ThS. Hoàng Minh Đức", members: "Nguyễn Thanh Sơn", year: 2024, money: 50000000, type: "Giáo trình / Tài liệu", status: "Đã nghiệm thu", isLocked: false, files: [] }
+    ];
+
+    function saveAllToStorage() {
+        localStorage.setItem('db_detai_sangkien', JSON.stringify(deTaiList));
+        localStorage.setItem('db_giaotrinh_tailieu', JSON.stringify(giaotrinhList));
+        localStorage.setItem('db_users_system', JSON.stringify(systemUsers));
+        localStorage.setItem('db_system_interface_config', JSON.stringify(systemInterfaceConfig));
+        localStorage.setItem('db_role_matrix_permission', JSON.stringify(rolePermissionMatrix));
+        updateToolRowCounts();
+    }
+
+    function updateToolRowCounts() {
+        if(document.getElementById('row-count-dt')) {
+            document.getElementById('row-count-dt').innerText = deTaiList.length;
+            document.getElementById('row-count-gt').innerText = giaotrinhList.length;
+        }
+    }
+
+    function applyInterfaceConfig() {
+        document.getElementById('login-logo-img').src = systemInterfaceConfig.logoUrl;
+        document.getElementById('sidebar-logo-img').src = systemInterfaceConfig.logoUrl;
+        document.getElementById('sidebar-copyright-text').innerHTML = systemInterfaceConfig.copyright;
+        if(document.getElementById('config-sys-copyright')) {
+            document.getElementById('config-sys-logo-preview').src = systemInterfaceConfig.logoUrl;
+            document.getElementById('config-sys-copyright').value = systemInterfaceConfig.copyright.replace(/<br>/g, "\n");
+        }
+    }
+
+    function handleLogin(event) {
+        event.preventDefault();
+        const userInp = document.getElementById('username').value.trim().toLowerCase();
+        const passInp = document.getElementById('password').value.trim();
+        const foundUser = systemUsers.find(u => u.username === userInp && u.password === passInp);
+        if (foundUser) {
+            document.getElementById('login-alert').className = "d-none";
+            sessionStorage.setItem('isLoggedIn', 'true');
+            sessionStorage.setItem('userLoginName', foundUser.username);
+            sessionStorage.setItem('userRole', foundUser.role);
+            sessionStorage.setItem('userDisplayName', foundUser.displayName);
+            if (foundUser.isFirstLogin === true || foundUser.isFirstLogin === "true") {
+                initApplication(); openChangePasswordModal(true);
+            } else { initApplication(); }
+        } else { document.getElementById('login-alert').classList.remove('d-none'); }
+    }
+
+    function handleLogout() {
+        sessionStorage.clear();
+        document.getElementById('main-application').classList.add('d-none');
+        document.getElementById('login-screen').classList.remove('d-none');
+        document.getElementById('loginForm').reset();
+        applyInterfaceConfig();
+    }
+
+    function openChangePasswordModal(isForce) {
+        document.getElementById('changePasswordForm').reset();
+        document.getElementById('pwdAlert').className = "alert alert-danger small d-none";
+        if(isForce) {
+            document.getElementById('pwdFirstLoginNotice').classList.remove('d-none'); document.getElementById('btnCancelChangePwd').classList.add('d-none');
+        } else {
+            document.getElementById('pwdFirstLoginNotice').classList.add('d-none'); document.getElementById('btnCancelChangePwd').classList.remove('d-none');
+        }
+        new bootstrap.Modal(document.getElementById('changePasswordModal')).show();
+    }
+
+    function handleChangePassword(event) {
+        event.preventDefault();
+        const newPwd = document.getElementById('inputNewPassword').value;
+        const confirmPwd = document.getElementById('inputConfirmPassword').value;
+        if (newPwd !== confirmPwd) { document.getElementById('pwdAlert').innerText = "Xác nhận mật khẩu không chính xác!"; document.getElementById('pwdAlert').classList.remove('d-none'); return; }
+        const currentUsername = sessionStorage.getItem('userLoginName');
+        const userIdx = systemUsers.findIndex(u => u.username === currentUsername);
+        if (userIdx !== -1) {
+            systemUsers[userIdx].password = newPwd; systemUsers[userIdx].isFirstLogin = false;
+            saveAllToStorage(); bootstrap.Modal.getInstance(document.getElementById('changePasswordModal')).hide();
+            alert("Đổi mật khẩu thành công!");
+        }
+    }
+
+    function initApplication() {
+        applyInterfaceConfig();
+        if(!sessionStorage.getItem('isLoggedIn')) {
+            document.getElementById('login-screen').classList.remove('d-none');
+            document.getElementById('main-application').classList.add('d-none');
+            return;
+        }
+        document.getElementById('login-screen').classList.add('d-none');
+        document.getElementById('main-application').classList.remove('d-none');
+
+        const role = sessionStorage.getItem('userRole');
+        document.getElementById('user-display-name').innerText = sessionStorage.getItem('userDisplayName');
+        const roleBadge = document.getElementById('user-role-badge');
+        
+        if(role === "ADMIN") {
+            roleBadge.innerText = "Cấp 1: Admin"; roleBadge.className = "badge bg-danger text-white";
+            document.querySelectorAll('.admin-management-only').forEach(el => el.classList.remove('d-none'));
+            document.querySelectorAll('.admin-finance-zone').forEach(el => el.classList.remove('d-none'));
+        } else if(role === "MANAGER") {
+            roleBadge.innerText = "Cấp 2: Quản lý"; roleBadge.className = "badge bg-warning text-dark";
+            document.querySelectorAll('.admin-management-only').forEach(el => el.classList.add('d-none'));
+            document.querySelectorAll('.admin-finance-zone').forEach(el => el.classList.remove('d-none'));
+        } else {
+            roleBadge.innerText = "Cấp 3: User"; roleBadge.className = "badge bg-secondary text-white";
+            document.querySelectorAll('.admin-management-only').forEach(el => el.classList.add('d-none'));
+            document.querySelectorAll('.admin-finance-zone').forEach(el => el.classList.add('d-none'));
+        }
+
+        renderTableHeaders(); updateToolRowCounts(); switchTab('dashboard-dt');
+    }
+
+    function renderTableHeaders() {
+        const role = sessionStorage.getItem('userRole'); const matrix = rolePermissionMatrix[role] || rolePermissionMatrix["USER"];
+        
+        document.getElementById('dtHeaderRow').innerHTML = `<th class="ps-4" style="width: 50px;">STT</th><th style="width: 110px;">Mã số</th><th>Tên Đề Tài / Sáng Kiến</th><th>Chủ Nhiệm</th><th>Thành Viên</th><th>Năm</th><th>Phân Loại</th><th>Kinh Phí</th><th>Trạng Thái</th><th class="text-center">Hồ Sơ</th>` + ((matrix.dt.edit || matrix.dt.delete || matrix.dt.lock) ? `<th class="text-end pe-4">Hành Động</th>` : '');
+        document.getElementById('bbHeaderRow').innerHTML = `<th class="ps-4" style="width: 50px;">STT</th><th style="width: 140px;">Mã số / DOI</th><th>Tên Bài Báo / Ấn Phẩm Khoa Học</th><th>Tác Giả Chính</th><th>Đồng Tác Giả</th><th>Năm Công Bố</th><th>Nơi Đăng Tải / Tạp Chí</th><th>Trạng Thái</th><th class="text-center">Hồ Sơ</th>` + ((matrix.dt.edit || matrix.dt.delete || matrix.dt.lock) ? `<th class="text-end pe-4">Hành Động</th>` : '');
+        document.getElementById('gtHeaderRow').innerHTML = `<th class="ps-4" style="width: 60px;">STT</th><th style="width: 120px;">Mã số</th><th>Tên Giáo Trình</th><th>Chủ Biên</th><th>Thành Viên</th><th>Năm</th><th>Kinh Phí</th><th>Trạng Thái</th><th class="text-center">Hồ Sơ</th>` + ((matrix.gt.edit || matrix.gt.delete || matrix.gt.lock) ? `<th class="text-end pe-4">Hành Động</th>` : '');
+        
+        document.getElementById('dtYearlyTableHeader').innerHTML = `<tr><th rowspan="2" class="align-middle">Năm Thực Hiện</th><th colspan="2" class="table-primary text-primary">ĐỀ TÀI</th><th colspan="2" class="table-warning text-warning">SÁNG KIẾN</th><th class="table-success text-success">BÀI BÁO KH</th><th rowspan="2" class="align-middle bg-secondary text-white">Tổng Kinh Phí Khoa Học</th></tr><tr><th class="table-primary text-dark small">Số Lượng</th><th class="table-primary text-dark small">Kinh Phí</th><th class="table-warning text-dark small">Số Lượng</th><th class="table-warning text-dark small">Kinh Phí</th><th class="table-success text-dark small">Số Lượng Bài Đăng</th></tr>`;
+        document.getElementById('gtYearlyTableHeader').innerHTML = `<tr><th>Năm Thực Hiện</th><th class="table-success text-success">Số Lượng Giáo Trình / TL</th><th class="table-success text-success">Tổng Kinh Phí Hỗ Trợ</th></tr>`;
+    }
+
+    function switchTab(tabName) {
+        document.getElementById('tab-dashboard-dt').classList.add('d-none');
+        document.getElementById('tab-danh-sach-dt').classList.add('d-none');
+        document.getElementById('tab-danh-sach-bb').classList.add('d-none');
+        document.getElementById('tab-dashboard-gt').classList.add('d-none');
+        document.getElementById('tab-danh-sach-gt').classList.add('d-none');
+        document.getElementById('tab-quan-ly-user').classList.add('d-none');
+        document.getElementById('tab-phan-quyen-han').classList.add('d-none');
+        document.getElementById('tab-backup-restore').classList.add('d-none');
+        
+        document.querySelectorAll('.sidebar .nav-link').forEach(link => link.classList.remove('active'));
+        document.getElementById('tab-' + tabName).classList.remove('d-none');
+        const activeLink = document.getElementById('link-' + tabName); if(activeLink) activeLink.classList.add('active');
+
+        if(tabName === 'dashboard-dt') updateStatsDT();
+        if(tabName === 'danh-sach-dt') renderTableDT();
+        if(tabName === 'danh-sach-bb') renderTableBB();
+        if(tabName === 'dashboard-gt') updateStatsGT();
+        if(tabName === 'danh-sach-gt') renderTableGT();
+        if(tabName === 'quan-ly-user') renderUserTable();
+    }
+
+    // ================= SỐ LIỆU THỐNG KÊ TỔNG HỢP (THEO NĂM) =================
+    function updateStatsDT() {
+        let countDT = 0, moneyDT = 0, countSK = 0, moneySK = 0, countBB = 0; let yearlyData = {};
+        
+        deTaiList.forEach(item => {
+            let m = Number(item.money || 0);
+            if(item.type === "Sáng kiến") { countSK++; moneySK += m; } 
+            else if(item.type === "Bài báo / Ấn phẩm") { countBB++; } 
+            else { countDT++; moneyDT += m; }
+            
+            if(!yearlyData[item.year]) yearlyData[item.year] = { dtC:0, dtM:0, skC:0, skM:0, bbC:0 };
+            if(item.type === "Sáng kiến") { yearlyData[item.year].skC++; yearlyData[item.year].skM += m; }
+            else if(item.type === "Bài báo / Ấn phẩm") { yearlyData[item.year].bbC++; }
+            else { yearlyData[item.year].dtC++; yearlyData[item.year].dtM += m; }
+        });
+        
+        document.getElementById('stat-count-detai').innerText = countDT;
+        document.getElementById('stat-money-detai').innerText = moneyDT.toLocaleString('vi-VN') + " đ";
+        document.getElementById('stat-count-sangkien').innerText = countSK;
+        document.getElementById('stat-money-sangkien').innerText = moneySK.toLocaleString('vi-VN') + " đ";
+        document.getElementById('stat-count-baobao').innerText = countBB;
+
+        const tbody = document.getElementById('dtYearlyTableBody'); tbody.innerHTML = "";
+        Object.keys(yearlyData).sort((a,b)=>b-a).forEach(y => {
+            let d = yearlyData[y];
+            tbody.innerHTML += `<tr>
+                <td class="fw-bold">Năm ${y}</td>
+                <td><span class="badge bg-primary">${d.dtC}</span></td><td class="text-primary small fw-semibold">${d.dtM.toLocaleString()} đ</td>
+                <td><span class="badge bg-warning text-dark">${d.skC}</span></td><td class="text-warning-emphasis small fw-semibold">${d.skM.toLocaleString()} đ</td>
+                <td><span class="badge bg-success">${d.bbC} bài báo</span></td>
+                <td class="bg-light fw-bold text-success">${(d.dtM+d.skM).toLocaleString()} đ</td>
+            </tr>`;
+        });
+    }
+
+    // ================= PHÂN HỆ 1: QUẢN LÝ ĐỀ TÀI & SÁNG KIẾN =================
+    function renderTableDT() {
+        const tbody = document.getElementById('dtTableBody'); tbody.innerHTML = "";
+        const kw = document.getElementById('searchDTInput').value.toLowerCase().trim();
+        const role = sessionStorage.getItem('userRole'); const matrix = rolePermissionMatrix[role] || rolePermissionMatrix["USER"];
+        
+        let filtered = deTaiList.filter(i => i.type !== "Bài báo / Ấn phẩm" && ((i.name||"").toLowerCase().includes(kw) || (i.code||"").toLowerCase().includes(kw) || (i.lead||"").toLowerCase().includes(kw) || (i.year||"").toString().includes(kw)));
+        filtered.sort((a, b) => b.year - a.year || (a.name || "").localeCompare(b.name || "", 'vi'));
+
+        if(filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted py-3">Không có dữ liệu đề tài, sáng kiến phù hợp!</td></tr>`; return; }
+        filtered.forEach((item, index) => {
+            let isL = item.isLocked || false;
+            let rowHtml = `<tr class="${isL?'locked-row':''}">
+                <td class="ps-4 fw-bold text-primary">${index + 1}</td>
+                <td><code>${item.code || 'CHƯA CÓ'}</code></td>
+                <td class="fw-semibold">${isL?'<i class="fa-solid fa-lock text-danger me-1"></i>':''}${item.name}</td>
+                <td>${item.lead}</td><td class="text-muted small">${item.members || '-'}</td><td class="text-center fw-bold">${item.year}</td>
+                <td><span class="type-badge ${item.type==='Sáng kiến'?'badge-sangkien':'badge-detai'}">${item.type}</span></td>
+                <td class="fw-bold text-dark small">${Number(item.money||0).toLocaleString()} đ</td>
+                <td><span class="badge ${item.status==='Đã nghiệm thu'?'bg-success':'bg-primary'}">${item.status}</span></td>
+                <td class="text-center"><button class="btn btn-sm btn-outline-info" onclick="openFilesModal(${item.id}, 'DT')"><i class="fa-solid fa-folder-open"></i> ${item.files?item.files.length:0}</button></td>`;
+            if(matrix.dt.edit || matrix.dt.delete || matrix.dt.lock) {
+                rowHtml += `<td class="text-end pe-4">`;
+                if(matrix.dt.edit) rowHtml += `<button class="btn btn-sm btn-outline-primary me-1" ${isL?'disabled':''} onclick="openEditModal(${item.id}, 'DT')"><i class="fa-solid fa-pen"></i></button>`;
+                if(matrix.dt.delete) rowHtml += `<button class="btn btn-sm btn-outline-danger me-1" ${isL?'disabled':''} onclick="deleteData(${item.id}, 'DT')"><i class="fa-solid fa-trash"></i></button>`;
+                if(matrix.dt.lock) rowHtml += `<button class="btn btn-sm ${isL?'btn-outline-warning':'btn-outline-secondary'}" onclick="toggleLock(${item.id}, 'DT')">${isL?'Mở':'Khóa'}</button>`;
+                rowHtml += `</td>`;
+            }
+            rowHtml += `</tr>`; tbody.innerHTML += rowHtml;
+        });
+    }
+
+    // ================= PHÂN HỆ 2: QUẢN LÝ BÀI BÁO & ẤN PHẨM KHÔNG GIAN RIÊNG =================
+    function renderTableBB() {
+        const tbody = document.getElementById('bbTableBody'); tbody.innerHTML = "";
+        const kw = document.getElementById('searchBBInput').value.toLowerCase().trim();
+        const role = sessionStorage.getItem('userRole'); const matrix = rolePermissionMatrix[role] || rolePermissionMatrix["USER"];
+        
+        let filtered = deTaiList.filter(i => i.type === "Bài báo / Ấn phẩm" && ((i.name||"").toLowerCase().includes(kw) || (i.code||"").toLowerCase().includes(kw) || (i.lead||"").toLowerCase().includes(kw) || (i.journal||"").toLowerCase().includes(kw) || (i.year||"").toString().includes(kw)));
+        filtered.sort((a, b) => b.year - a.year || (a.name || "").localeCompare(b.name || "", 'vi'));
+
+        if(filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted py-3">Không có bài báo, ấn phẩm khoa học nào phù hợp!</td></tr>`; return; }
+        filtered.forEach((item, index) => {
+            let isL = item.isLocked || false;
+            let rowHtml = `<tr class="${isL?'locked-row':''}">
+                <td class="ps-4 fw-bold text-success">${index + 1}</td>
+                <td><code>${item.code || '-'}</code></td>
+                <td class="fw-semibold text-dark">${isL?'<i class="fa-solid fa-lock text-danger me-1"></i>':''}${item.name}</td>
+                <td class="fw-bold text-secondary">${item.lead}</td><td class="text-muted small">${item.members || '-'}</td><td class="text-center fw-bold">${item.year}</td>
+                <td class="small text-success fw-semibold">${item.journal || 'Chưa rõ'}</td>
+                <td><span class="badge ${item.status==='Đã nghiệm thu'?'bg-success':'bg-warning text-dark'}">${item.status==='Đã nghiệm thu'?'Đã công bố':'Chờ duyệt'}</span></td>
+                <td class="text-center"><button class="btn btn-sm btn-outline-info" onclick="openFilesModal(${item.id}, 'BB')"><i class="fa-solid fa-folder-open"></i> ${item.files?item.files.length:0}</button></td>`;
+            if(matrix.dt.edit || matrix.dt.delete || matrix.dt.lock) {
+                rowHtml += `<td class="text-end pe-4">`;
+                if(matrix.dt.edit) rowHtml += `<button class="btn btn-sm btn-outline-primary me-1" ${isL?'disabled':''} onclick="openEditModal(${item.id}, 'BB')"><i class="fa-solid fa-pen"></i></button>`;
+                if(matrix.dt.delete) rowHtml += `<button class="btn btn-sm btn-outline-danger me-1" ${isL?'disabled':''} onclick="deleteData(${item.id}, 'BB')"><i class="fa-solid fa-trash"></i></button>`;
+                if(matrix.dt.lock) rowHtml += `<button class="btn btn-sm ${isL?'btn-outline-warning':'btn-outline-secondary'}" onclick="toggleLock(${item.id}, 'BB')">${isL?'Mở':'Khóa'}</button>`;
+                rowHtml += `</td>`;
+            }
+            rowHtml += `</tr>`; tbody.innerHTML += rowHtml;
+        });
+    }
+
+    // ================= PHÂN HỆ 3: GIÁO TRÌNH =================
+    function updateStatsGT() {
+        let countGT = giaotrinhList.length; let moneyGT = giaotrinhList.reduce((sum, item) => sum + Number(item.money || 0), 0);
+        document.getElementById('stat-money-giaotrinh-count').innerText = countGT;
+        document.getElementById('stat-money-giaotrinh').innerText = moneyGT.toLocaleString('vi-VN') + " đ";
+
+        let yearlyData = {};
+        giaotrinhList.forEach(item => {
+            if(!yearlyData[item.year]) yearlyData[item.year] = { count: 0, money: 0 };
+            yearlyData[item.year].count++; yearlyData[item.year].money += Number(item.money || 0);
+        });
+        const tbody = document.getElementById('gtYearlyTableBody'); tbody.innerHTML = "";
+        Object.keys(yearlyData).sort((a,b)=>b-a).forEach(y => {
+            tbody.innerHTML += `<tr><td class="fw-bold">Năm ${y}</td><td><span class="badge bg-success px-3">${yearlyData[y].count} ấn phẩm</span></td><td class="text-success fw-bold">${yearlyData[y].money.toLocaleString()} đ</td></tr>`;
+        });
+    }
+
+    function renderTableGT() {
+        const tbody = document.getElementById('gtTableBody'); tbody.innerHTML = "";
+        const kw = document.getElementById('searchGTInput').value.toLowerCase().trim();
+        const role = sessionStorage.getItem('userRole'); const matrix = rolePermissionMatrix[role] || rolePermissionMatrix["USER"];
+
+        let filtered = giaotrinhList.filter(i => (i.name||"").toLowerCase().includes(kw) || (i.code||"").toLowerCase().includes(kw) || (i.lead||"").toLowerCase().includes(kw));
+        filtered.sort((a, b) => b.year - a.year || (a.name || "").localeCompare(b.name || "", 'vi'));
+
+        if(filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="10" class="text-center text-muted py-3">Không tìm thấy giáo trình!</td></tr>`; return; }
+        filtered.forEach((item, index) => {
+            let isL = item.isLocked || false;
+            let rowHtml = `<tr class="${isL?'locked-row':''}">
+                <td class="ps-4 fw-bold text-success">${index + 1}</td>
+                <td><code>${item.code || '-'}</code></td><td class="fw-semibold text-success">${isL?'<i class="fa-solid fa-lock text-danger me-1"></i>':''}${item.name}</td>
+                <td>${item.lead}</td><td class="text-muted small">${item.members || '-'}</td><td class="text-center fw-bold">${item.year}</td>
+                <td>${Number(item.money||0).toLocaleString()} đ</td><td><span class="badge ${item.status==='Đã nghiệm thu'?'bg-success':'bg-primary'}">${item.status}</span></td>
+                <td class="text-center"><button class="btn btn-sm btn-outline-info" onclick="openFilesModal(${item.id}, 'GT')"><i class="fa-solid fa-folder-open"></i> ${item.files?item.files.length:0}</button></td>`;
+            if(matrix.gt.edit || matrix.gt.delete || matrix.gt.lock) {
+                rowHtml += `<td class="text-end pe-4">`;
+                if(matrix.gt.edit) rowHtml += `<button class="btn btn-sm btn-outline-primary me-1" ${isL?'disabled':''} onclick="openEditModal(${item.id}, 'GT')"><i class="fa-solid fa-pen"></i></button>`;
+                if(matrix.gt.delete) rowHtml += `<button class="btn btn-sm btn-outline-danger me-1" ${isL?'disabled':''} onclick="deleteData(${item.id}, 'GT')"><i class="fa-solid fa-trash"></i></button>`;
+                if(matrix.gt.lock) rowHtml += `<button class="btn btn-sm ${isL?'btn-outline-warning':'btn-outline-secondary'}" onclick="toggleLock(${item.id}, 'GT')">${isL?'Mở':'Khóa'}</button>`;
+                rowHtml += `</td>`;
+            }
+            rowHtml += `</tr>`; tbody.innerHTML += rowHtml;
+        });
+    }
+
+    // ================= MỞ FORM THÊM MỚI THEO TỪNG MỤC RIÊNG BIỆT =================
+    function openAddModal(module) {
+        currentActiveModule = module; document.getElementById('addForm').reset();
+        document.getElementById('editId').value = ""; document.getElementById('modalTargetModule').value = module;
+        
+        const typeContainer = document.getElementById('formTypeContainer');
+        const journalContainer = document.getElementById('formJournalContainer');
+        const moneyContainer = document.getElementById('formMoneyContainer');
+
+        typeContainer.style.display = "none";
+        journalContainer.classList.add('d-none');
+        moneyContainer.style.display = "block";
+
+        if(module === "GT") {
+            document.getElementById('modalTitle').innerText = "Thêm mới Giáo trình / Tài liệu";
+            document.getElementById('labelFormCode').innerText = "Mã số giáo trình (*)";
+            document.getElementById('labelFormName').innerText = "Tên giáo trình / Tài liệu giảng dạy";
+            document.getElementById('labelFormLead').innerText = "Chủ biên / Tác giả chính";
+            document.getElementById('labelFormMembers').innerText = "Thành viên hội đồng biên soạn";
+        } else if(module === "BB") {
+            document.getElementById('modalTitle').innerText = "Đăng ký bài báo, ấn phẩm khoa học mới";
+            document.getElementById('labelFormCode').innerText = "Mã số định danh bài báo / DOI (*)";
+            document.getElementById('labelFormName').innerText = "Tên bài báo / Ấn phẩm khoa học";
+            document.getElementById('labelFormLead').innerText = "Tác giả chính (Liên hệ)";
+            document.getElementById('labelFormMembers').innerText = "Danh sách đồng tác giả (nếu có)";
+            journalContainer.classList.remove('d-none');
+            moneyContainer.style.display = "none"; // Bài báo không quản lý kinh phí cấp trường
+        } else {
+            typeContainer.style.display = "block";
+            document.getElementById('modalTitle').innerText = "Thêm mới Đề tài / Sáng kiến";
+            document.getElementById('labelFormCode').innerText = "Mã số quản lý hồ sơ (*)";
+            document.getElementById('labelFormName').innerText = "Tên hạng mục nghiên cứu";
+            document.getElementById('labelFormLead').innerText = "Chủ nhiệm đề tài / sáng kiến";
+            document.getElementById('labelFormMembers').innerText = "Thành viên phối hợp";
+            document.getElementById('inputType').value = "Đề tài";
+        }
+        new bootstrap.Modal(document.getElementById('addModal')).show();
+    }
+
+    function openEditModal(id, module) {
+        currentActiveModule = module;
+        const list = (module === "GT") ? giaotrinhList : deTaiList; const item = list.find(o => o.id === id); if(!item) return;
+        openAddModal(module);
+        
+        document.getElementById('editId').value = item.id;
+        document.getElementById('inputCode').value = item.code || "";
+        document.getElementById('inputName').value = item.name;
+        document.getElementById('inputLead').value = item.lead;
+        document.getElementById('inputYear').value = item.year;
+        document.getElementById('inputMembers').value = item.members || "";
+        document.getElementById('inputMoney').value = item.money || 0;
+        document.getElementById('inputStatus').value = item.status;
+        
+        if(module === "DT") document.getElementById('inputType').value = item.type;
+        if(module === "BB" || item.type === "Bài báo / Ấn phẩm") document.getElementById('inputJournal').value = item.journal || "";
+    }
+
+    function saveData() {
+        const editId = document.getElementById('editId').value; const module = document.getElementById('modalTargetModule').value;
+        const code = document.getElementById('inputCode').value.trim(); const name = document.getElementById('inputName').value.trim();
+        const lead = document.getElementById('inputLead').value.trim(); const year = parseInt(document.getElementById('inputYear').value);
+        const members = document.getElementById('inputMembers').value.trim(); const money = parseFloat(document.getElementById('inputMoney').value) || 0;
+        const status = document.getElementById('inputStatus').value;
+        
+        let type = "Đề tài";
+        if(module === "GT") type = "Giáo trình / Tài liệu";
+        else if(module === "BB") type = "Bài báo / Ấn phẩm";
+        else type = document.getElementById('inputType').value;
+
+        const journal = (type === "Bài báo / Ấn phẩm") ? document.getElementById('inputJournal').value.trim() : "";
+        if(!code || !name || !lead || !year) { alert("Vui lòng điền đủ thông tin trường bắt buộc!"); return; }
+
+        const list = (module === "GT") ? giaotrinhList : deTaiList;
+        if(editId) {
+            const idx = list.findIndex(o => o.id === parseInt(editId)); if(idx !== -1) Object.assign(list[idx], { code, name, lead, year, members, money, status, type, journal });
+        } else {
+            const newId = list.length > 0 ? Math.max(...list.map(o => o.id)) + 1 : 1;
+            list.push({ id: newId, code, name, lead, members, year, money, status, type, journal, isLocked: false, files: [] });
+        }
+        
+        saveAllToStorage(); bootstrap.Modal.getInstance(document.getElementById('addModal')).hide();
+        if(module === "GT") { renderTableGT(); updateStatsGT(); } 
+        else if(module === "BB") { renderTableBB(); updateStatsDT(); }
+        else { renderTableDT(); updateStatsDT(); }
+    }
+
+    function deleteData(id, module) {
+        if(!confirm("Xóa bản ghi này khỏi cơ sở dữ liệu?")) return;
+        if(module === "GT") { giaotrinhList = giaotrinhList.filter(o => o.id !== id); renderTableGT(); updateStatsGT(); }
+        else { deTaiList = deTaiList.filter(o => o.id !== id); renderTableDT(); renderTableBB(); updateStatsDT(); }
+        saveAllToStorage();
+    }
+
+    function toggleLock(id, module) {
+        const list = (module === "GT") ? giaotrinhList : deTaiList; const idx = list.findIndex(o => o.id === id);
+        if(idx !== -1) { list[idx].isLocked = !list[idx].isLocked; saveAllToStorage(); if(module==="GT") renderTableGT(); else if(module==="BB") renderTableBB(); else renderTableDT(); }
+    }
+
+    function openFilesModal(id, module) {
+        currentActiveId = id; currentActiveModule = module;
+        const list = (module === "GT") ? giaotrinhList : deTaiList; const item = list.find(o => o.id === id); if(!item) return;
+        document.getElementById('modalDetailsTopicName').innerText = item.name; renderFilesList(item);
+        new bootstrap.Modal(document.getElementById('detailsModal')).show();
+    }
+
+    function renderFilesList(item) {
+        const container = document.getElementById('dynamicFileListContainer');
+        document.getElementById('fileCountBadge').innerText = `${item.files.length} tệp`; container.innerHTML = "";
+        if(item.files.length === 0) { container.innerHTML = `<div class="text-center text-muted py-3 small">Chưa có tệp tài liệu nào.</div>`; return; }
+        item.files.forEach((file, index) => {
+            container.innerHTML += `<div class="file-item d-flex align-items-center justify-content-between p-2 mb-2">
+                <span class="text-truncate ps-1 fw-semibold small" style="max-width:65%;">${file.name}</span>
+                <div>
+                    <a href="${file.data}" download="${file.name}" class="btn btn-xs text-primary bg-transparent border-0"><i class="fa-solid fa-download"></i> Tải về</a>
+                    <button class="btn btn-xs text-danger bg-transparent border-0 ms-2" onclick="removeFile(${index})"><i class="fa-solid fa-trash-can"></i></button>
+                </div></div>`;
+        });
+    }
+
+    function handleDynamicUpload(event) {
+        const files = event.target.files; if(!files || files.length === 0) return;
+        const list = (currentActiveModule === "GT") ? giaotrinhList : deTaiList;
+        const idx = list.findIndex(o => o.id === currentActiveId); if(idx === -1 || list[idx].isLocked) return;
+        let file = files[0]; const r = new FileReader();
+        r.onload = function(e) {
+            list[idx].files.push({ name: file.name, data: e.target.result }); saveAllToStorage(); 
+            renderFilesList(list[idx]);
+        }; r.readAsDataURL(file);
+    }
+
+    function removeFile(fileIdx) {
+        const list = (currentActiveModule === "GT") ? giaotrinhList : deTaiList; const idx = list.findIndex(o => o.id === currentActiveId);
+        if(idx !== -1 && !list[idx].isLocked) { list[idx].files.splice(fileIdx, 1); saveAllToStorage(); renderFilesList(list[idx]); }
+    }
+
+    // ================= PHẦN THÀNH VIÊN VÀ HỆ THỐNG PHỤ CẬN =================
+    function renderUserTable() {
+        const tbody = document.getElementById('userTableBody'); tbody.innerHTML = "";
+        systemUsers.forEach((user, index) => {
+            let badgeRole = user.role === "ADMIN" ? `<span class="badge bg-danger">Admin</span>` : user.role === "MANAGER" ? `<span class="badge bg-warning text-dark">Quản lý</span>` : `<span class="badge bg-secondary">User</span>`;
+            tbody.innerHTML += `<tr><td class="ps-4 fw-bold text-muted">${index + 1}</td><td class="fw-semibold text-dark">${user.displayName}</td><td>${user.position || ''}</td><td>${user.department || ''}</td><td><code>${user.username}</code></td><td><code>${user.password}</code></td><td>${badgeRole}</td><td>${user.isFirstLogin?'<span class="badge bg-warning text-dark">Chưa đổi mật khẩu</span>':'<span class="badge bg-success">Sẵn sàng</span>'}</td><td class="text-end pe-4"><button class="btn btn-sm btn-outline-primary" onclick="openUserModal('${user.username}')"><i class="fa-solid fa-user-pen"></i> Sửa</button></td></tr>`;
+        });
+    }
+
+    function openUserModal(usrName = null) {
+        document.getElementById('userForm').reset();
+        if(usrName) {
+            const u = systemUsers.find(o => o.username === usrName); document.getElementById('editUserUsername').value = u.username; document.getElementById('inputUserDisplay').value = u.displayName;
+            document.getElementById('inputUserPosition').value = u.position || ""; document.getElementById('inputUserDepartment').value = u.department || "";
+            document.getElementById('inputUserLogin').value = u.username; document.getElementById('inputUserLogin').disabled = true;
+            document.getElementById('inputUserPass').value = u.password; document.getElementById('inputUserRole').value = u.role;
+            document.getElementById('inputUserFirstLogin').checked = !!u.isFirstLogin;
+        } else { document.getElementById('editUserUsername').value = ""; document.getElementById('inputUserLogin').disabled = false; }
+        new bootstrap.Modal(document.getElementById('userModal')).show();
+    }
+
+    function saveUserData() {
+        const target = document.getElementById('editUserUsername').value; const displayName = document.getElementById('inputUserDisplay').value.trim();
+        const position = document.getElementById('inputUserPosition').value.trim(); const department = document.getElementById('inputUserDepartment').value.trim();
+        const username = document.getElementById('inputUserLogin').value.trim().toLowerCase(); const password = document.getElementById('inputUserPass').value.trim();
+        const role = document.getElementById('inputUserRole').value; const isFirstLogin = document.getElementById('inputUserFirstLogin').checked;
+        if(!displayName || !username || !password) return;
+        if(target) {
+            const idx = systemUsers.findIndex(u => u.username === target); if(idx !== -1) Object.assign(systemUsers[idx], { displayName, position, department, password, role, isFirstLogin });
+        } else {
+            if(systemUsers.some(u => u.username === username)) { alert("Trùng tên đăng nhập!"); return; }
+            systemUsers.push({ username, password, role, displayName, position, department, isFirstLogin });
+        }
+        saveAllToStorage(); bootstrap.Modal.getInstance(document.getElementById('userModal')).hide(); renderUserTable();
+    }
+
+    function triggerRestoreInput(id) { document.getElementById(id).click(); }
+    function backupFullSystem() {
+        const p = { dataType: "FULL_PACKAGE", payload: { deTaiList, giaotrinhList, systemUsers, systemInterfaceConfig, rolePermissionMatrix } };
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(p));
+        const a = document.createElement('a'); a.setAttribute("href", dataStr); a.setAttribute("download", "BACKUP_SYSTEM_V13_2.json"); a.click();
+    }
+    function restoreFullSystem(event) {
+        const file = event.target.files[0]; if (!file) return;
+        const reader = new FileReader(); reader.onload = function(e) {
+            try {
+                const parsed = JSON.parse(e.target.result);
+                if(confirm("Xác nhận phục hồi? Toàn bộ dữ liệu hiện tại sẽ bị ghi đè.")) {
+                    deTaiList = parsed.payload.deTaiList || []; giaotrinhList = parsed.payload.giaotrinhList || [];
+                    systemUsers = parsed.payload.systemUsers || []; saveAllToStorage(); initApplication();
+                }
+            } catch(err) { alert("File hỏng!"); }
+        }; reader.readAsText(file);
+    }
+    function backupSegment(type) {}
+    function restoreSegment(event, type) {}
+    function exportExcel(m) { alert("Tính năng đang xuất dữ liệu cấu trúc."); }
+
+    window.onload = function() { initApplication(); };
+</script>
+</body>
+</html>
